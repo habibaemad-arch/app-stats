@@ -35,6 +35,8 @@ email = me[0]["attributes"]["username"]
 in_group = fetch.asc_all(f"/v1/betaGroups/{group['id']}/betaTesters")
 print("testers already in group:", len(in_group))
 print("builds:", len(fetch.asc_all("/v1/builds", {"filter[app]": app["id"]})))
+if in_group:
+    sys.exit(print("Emad is already in the group") or 0)
 testers = j("GET", "/v1/betaTesters", params={"filter[email]": email})["data"]
 if testers and False:
     j("POST", f"/v1/betaGroups/{group['id']}/relationships/betaTesters",
