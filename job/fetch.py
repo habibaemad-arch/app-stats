@@ -258,7 +258,14 @@ def main():
     data = {"generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "currency": "USD", "errors": errors, "notes": notes, "rows": rows}
     # The log is public for a public repo: print counts only, never the figures.
-    print(f"rows: {len(rows)}  errors: {list(errors)}  notes: {len(notes)}")
+    by_src = {}
+    for r in rows:
+        by_src[r["src"]] = by_src.get(r["src"], 0) + 1
+    print(f"rows per source: {by_src}")
+    for k, v in errors.items():
+        print(f"error {k}: {v}")
+    for n in notes:
+        print(f"note: {n}")
     os.makedirs("site", exist_ok=True)
     with open("site/stats.json", "w") as f:
         json.dump(encrypt(data, passphrase), f)
