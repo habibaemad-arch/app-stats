@@ -1,0 +1,6 @@
+site/
+*.p8
+*.json.key
+__pycache__/
+ios/*.xcodeproj
+build/
