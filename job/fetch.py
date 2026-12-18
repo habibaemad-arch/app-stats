@@ -270,7 +270,11 @@ def main():
     with open("site/stats.json", "w") as f:
         json.dump(encrypt(data, passphrase), f)
     with open("site/index.html", "w") as f:
-        f.write("<!doctype html><title>stats</title><p>Encrypted data for a private app.</p>")
+        f.write("<!doctype html><meta charset=utf-8><title>App Stats</title>"
+                "<h1>App Stats</h1><p>A private dashboard app used only by its developer. "
+                "It reads the developer's own App Store Connect, Google Play and AdMob reports with "
+                "read-only access, and publishes them here encrypted. It collects no data about "
+                "anyone else and shares nothing with third parties.</p>")
 
 
 if __name__ == "__main__":
