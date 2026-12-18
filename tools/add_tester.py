@@ -9,7 +9,8 @@ BUNDLE = "com.emad.appstats"
 def j(method, path, **kw):
     r = fetch.asc(method, path, **kw)
     if r.status_code >= 400:
-        print(method, path.split("?")[0], r.status_code, r.text[:300])
+        import re as _re
+        print(method, path.split("?")[0], r.status_code, _re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "<email>", r.text)[:1500])
         r.raise_for_status()
     return r.json() if r.content else {}
 
@@ -31,6 +32,9 @@ if len(me) != 1:
     sys.exit(f"expected one user named Emad Abulmagd, found {len(me)}")
 email = me[0]["attributes"]["username"]
 
+in_group = fetch.asc_all(f"/v1/betaGroups/{group['id']}/betaTesters")
+print("testers already in group:", len(in_group))
+print("builds:", len(fetch.asc_all("/v1/builds", {"filter[app]": app["id"]})))
 testers = j("GET", "/v1/betaTesters", params={"filter[email]": email})["data"]
 if testers:
     j("POST", f"/v1/betaGroups/{group['id']}/relationships/betaTesters",
