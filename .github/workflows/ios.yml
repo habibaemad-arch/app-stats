@@ -20,7 +20,7 @@ defaults:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
   upload:
     if: github.event_name == 'workflow_dispatch' && inputs.upload
     needs: build
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
