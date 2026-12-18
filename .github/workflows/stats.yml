@@ -31,6 +31,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r job/requirements.txt
+      # Keyless Google sign-in for the Play reports robot (no key stored anywhere):
+      # GitHub proves to Google that this is the app-stats workflow, and Google lets it act as
+      # play-reports-reader. Skipped until the Google side is set up (vars.GCP_WIF_PROVIDER).
+      - uses: google-github-actions/auth@v2
+        if: vars.GCP_WIF_PROVIDER != ''
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: play-reports-reader@app-stats-518116.iam.gserviceaccount.com
       - name: Collect and encrypt
         env:
           STATS_PASSPHRASE: ${{ secrets.STATS_PASSPHRASE }}

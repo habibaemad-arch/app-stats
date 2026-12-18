@@ -164,15 +164,20 @@ def apple():
 # ---------------------------------------------------------------- Google Play
 def play():
     from google.cloud import storage
-    from google.oauth2 import service_account
-    info = json.loads(env("PLAY_SERVICE_ACCOUNT_JSON") or "null")
     bucket_name = env("PLAY_BUCKET")
-    if not info or not bucket_name:
-        raise RuntimeError("PLAY_SERVICE_ACCOUNT_JSON / PLAY_BUCKET secrets not set")
+    if not bucket_name:
+        raise RuntimeError("PLAY_BUCKET secret not set")
     bucket_name = bucket_name.replace("gs://", "").split("/")[0]
-    creds = service_account.Credentials.from_service_account_info(
-        info, scopes=["https://www.googleapis.com/auth/devstorage.read_only"])
-    client = storage.Client(project=info.get("project_id"), credentials=creds)
+    info = json.loads(env("PLAY_SERVICE_ACCOUNT_JSON") or "null")
+    if info:   # a JSON key, if one was given
+        from google.oauth2 import service_account
+        creds = service_account.Credentials.from_service_account_info(
+            info, scopes=["https://www.googleapis.com/auth/devstorage.read_only"])
+        client = storage.Client(project=info.get("project_id"), credentials=creds)
+    else:      # keyless: GitHub's sign-in, set up by google-github-actions/auth in the workflow
+        import google.auth
+        creds, project = google.auth.default(scopes=["https://www.googleapis.com/auth/devstorage.read_only"])
+        client = storage.Client(project=project or "app-stats-518116", credentials=creds)
     months = {START.strftime("%Y%m"), TODAY.strftime("%Y%m")}
     names = json.loads(env("PLAY_APP_NAMES") or "{}")
     for blob in client.list_blobs(bucket_name, prefix="stats/installs/"):
