@@ -1,6 +1,7 @@
 # Builds the App Stats iPhone app on a cloud Mac (GitHub Actions). No Mac needed.
 # Every push: builds for the simulator (checks the code compiles).
-# "Run workflow" with "upload" ticked: signs with Apple's cloud signing and uploads to TestFlight.
+# Every push to main (and "Run workflow" with "upload" ticked): signs with Apple's cloud signing
+# and uploads to TestFlight. This is a private TestFlight-only app, so each change goes straight there.
 # Needs secrets APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8.
 name: iOS
 
@@ -36,7 +37,7 @@ jobs:
           test ${PIPESTATUS[0]} -eq 0
 
   upload:
-    if: github.event_name == 'workflow_dispatch' && inputs.upload
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.upload)
     needs: build
     runs-on: macos-15-intel
     timeout-minutes: 45
