@@ -204,6 +204,12 @@ def play():
 # ---------------------------------------------------------------- AdMob
 def admob():
     cid, secret, refresh = env("ADMOB_CLIENT_ID"), env("ADMOB_CLIENT_SECRET"), env("ADMOB_REFRESH_TOKEN")
+    if secret and secret.lstrip().startswith("{"):
+        # The whole downloaded client JSON was pasted: take the fields from it.
+        blob = json.loads(secret)
+        blob = blob.get("web") or blob.get("installed") or blob
+        secret = blob.get("client_secret", "")
+        cid = cid or blob.get("client_id", "")
     pub = env("ADMOB_PUBLISHER_ID") or "pub-7294635817569236"
     if not (cid and secret and refresh):
         raise RuntimeError("ADMOB_CLIENT_ID / ADMOB_CLIENT_SECRET / ADMOB_REFRESH_TOKEN secrets not set")
