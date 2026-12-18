@@ -247,6 +247,20 @@ def short(e):
     return msg[:300]
 
 
+def friendly(name, e):
+    """A plain-words message for the app; the full error stays in the job log."""
+    text = f"{type(e).__name__}: {e}"
+    if name == "play" and ("403" in text or "Forbidden" in text):
+        return "Waiting for Google Play to give the reports robot access (can take up to a day)."
+    if "secrets not set" in text or "not set" in text:
+        return "Not set up yet."
+    if any(k in text for k in ("invalid_grant", "401", "Unauthorized")):
+        return "Sign-in expired. The access needs to be renewed."
+    if any(k in text for k in ("Timeout", "ConnectionError", "503", "500")):
+        return "The service didn't answer this time. It will retry on the next run."
+    return "Couldn't fetch this time. It will retry on the next run."
+
+
 def encrypt(obj, passphrase):
     salt, nonce = os.urandom(16), os.urandom(12)
     iters = 210_000
@@ -265,7 +279,8 @@ def main():
             fn()
         except Exception as e:
             traceback.print_exc()
-            errors[name] = short(e)
+            print(f"error {name}: {short(e)}")
+            errors[name] = friendly(name, e)
     data = {"generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "currency": "USD", "errors": errors, "notes": notes, "rows": rows}
     # The log is public for a public repo: print counts only, never the figures.
@@ -273,8 +288,6 @@ def main():
     for r in rows:
         by_src[r["src"]] = by_src.get(r["src"], 0) + 1
     print(f"rows per source: {by_src}")
-    for k, v in errors.items():
-        print(f"error {k}: {v}")
     for n in notes:
         print(f"note: {n}")
     os.makedirs("site", exist_ok=True)

@@ -63,6 +63,12 @@ struct DashboardView: View {
                 BarMark(x: .value("Day", $0.day, unit: .day), y: .value("USD", $0.value))
                     .foregroundStyle(.green.gradient)
             }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 5)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                }
+            }
             .frame(height: 140)
             AppList(lines: s.perApp("admob", days: period.rawValue), value: { Fmt.money($0, cur) })
         }
@@ -83,6 +89,12 @@ struct DashboardView: View {
                     .foregroundStyle(by: .value("Store", $0.series))
             }
             .chartForegroundStyleScale(["App Store": Color.blue, "Google Play": Color.teal])
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 5)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                }
+            }
             .frame(height: 140)
         }
 
@@ -110,7 +122,7 @@ struct DashboardView: View {
                 Text("Updated \(g.formatted(.relative(presentation: .named)))")
             }
             ForEach(s.file.errors.sorted(by: { $0.key < $1.key }), id: \.key) { k, v in
-                Text("⚠︎ \(k): \(v)").foregroundStyle(.orange)
+                Text("⚠︎ \(k == "play" ? "Google Play" : k == "admob" ? "AdMob" : k.capitalized): \(v)").foregroundStyle(.orange)
             }
             ForEach(s.file.notes, id: \.self) { Text($0) }
             if let e = model.error { Text(e).foregroundStyle(.red) }
