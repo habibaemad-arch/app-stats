@@ -36,7 +36,7 @@ in_group = fetch.asc_all(f"/v1/betaGroups/{group['id']}/betaTesters")
 print("testers already in group:", len(in_group))
 print("builds:", len(fetch.asc_all("/v1/builds", {"filter[app]": app["id"]})))
 testers = j("GET", "/v1/betaTesters", params={"filter[email]": email})["data"]
-if False:
+if testers and False:
     j("POST", f"/v1/betaGroups/{group['id']}/relationships/betaTesters",
       json={"data": [{"type": "betaTesters", "id": testers[0]["id"]}]})
 else:
@@ -44,3 +44,4 @@ else:
         "attributes": {"email": email, "firstName": "Emad", "lastName": "Abulmagd"},
         "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": group["id"]}]}}}})
 print("Emad added to the internal TestFlight group")
+print("testers in group now:", len(fetch.asc_all(f"/v1/betaGroups/{group['id']}/betaTesters")))
