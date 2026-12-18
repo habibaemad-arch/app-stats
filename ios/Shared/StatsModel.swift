@@ -202,7 +202,7 @@ struct Summary {
     }
 
     struct DayPoint: Identifiable {
-        var id: String { day + series }
+        var id: String { "\(day.timeIntervalSince1970)-\(series)" }
         let day: Date
         let series: String
         let value: Double
