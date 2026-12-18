@@ -1,0 +1,23 @@
+# One-off: adds Emad to an internal TestFlight group for this app (runs when tools/add_tester.py changes).
+name: TestFlight tester
+on:
+  push:
+    branches: [main]
+    paths: ["tools/add_tester.py", ".github/workflows/testers.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r job/requirements.txt
+      - run: python tools/add_tester.py
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
