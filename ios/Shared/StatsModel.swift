@@ -29,12 +29,21 @@ struct StatRow: Codable, Hashable {
     var impressions: Int?
 }
 
+struct AppTotal: Codable, Identifiable {
+    let id: String
+    let app: String
+    let earnings: Double
+    let impressions: Int
+    let since: String
+}
+
 struct StatsFile: Codable {
     let generated: String
     let currency: String
     let errors: [String: String]
     let notes: [String]
     let rows: [StatRow]
+    var totals: [String: [AppTotal]]? = nil
 
     var generatedDate: Date? { ISO8601DateFormatter().date(from: generated) }
 }

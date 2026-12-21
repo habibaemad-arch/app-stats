@@ -73,6 +73,35 @@ struct DashboardView: View {
             AppList(lines: s.perApp("admob", days: period.rawValue), value: { Fmt.money($0, cur) })
         }
 
+        // All-time earnings per app
+        Card(title: "Earnings by app, all time", systemImage: "trophy.circle.fill", tint: .green) {
+            let all = s.file.totals?["admob"] ?? []
+            if all.isEmpty {
+                Text("Appears after the next update").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                HStack {
+                    Text("Total").bold()
+                    Spacer()
+                    Text(Fmt.money(all.reduce(0) { $0 + $1.earnings }, cur)).monospacedDigit().bold()
+                }
+                .font(.headline)
+                Divider()
+                VStack(spacing: 8) {
+                    ForEach(all) { t in
+                        HStack {
+                            Text(t.app).lineLimit(1)
+                            Spacer()
+                            Text("\(Fmt.int(t.impressions)) ads").font(.caption).foregroundStyle(.secondary)
+                            Text(Fmt.money(t.earnings, cur)).monospacedDigit().bold()
+                        }
+                        .font(.subheadline)
+                    }
+                }
+                Text("AdMob estimated earnings in this AdMob account. Earlier ad accounts aren't included.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+
         // Downloads
         Card(title: "New downloads", systemImage: "arrow.down.circle.fill", tint: .blue) {
             HStack {

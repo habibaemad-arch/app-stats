@@ -31,6 +31,7 @@ S.headers["User-Agent"] = "app-stats-job"
 rows = []      # {"d": "YYYY-MM-DD", "src": "apple|play|admob", "app": name, "id": id, ...metrics}
 errors = {}
 notes = []
+totals = {}   # {"admob": [{"id","app","earnings","impressions","since"}]} all-time
 
 
 def env(name):
@@ -225,9 +226,11 @@ def admob():
         "dimensions": ["DATE", "APP"],
         "metrics": ["ESTIMATED_EARNINGS", "IMPRESSIONS"],
         "localizationSettings": {"currencyCode": "USD"}}}
-    r = S.post(f"https://admob.googleapis.com/v1/accounts/{pub}/networkReport:generate",
-               headers={"Authorization": "Bearer " + access}, json=body, timeout=120)
+    url = f"https://admob.googleapis.com/v1/accounts/{pub}/networkReport:generate"
+    auth = {"Authorization": "Bearer " + access}
+    r = S.post(url, headers=auth, json=body, timeout=120)
     r.raise_for_status()
+    admob_totals(url, auth, ymd)
     for part in r.json():
         row = part.get("row")
         if not row:
@@ -239,6 +242,36 @@ def admob():
         add(d, "admob", app.get("displayLabel", app["value"]), app["value"],
             earnings=round(int(mv.get("ESTIMATED_EARNINGS", {}).get("microsValue", 0)) / 1e6, 4),
             impressions=int(mv.get("IMPRESSIONS", {}).get("integerValue", 0)))
+
+
+def admob_totals(url, auth, ymd):
+    """Earnings per app since the account began, one request per calendar year."""
+    acc = {}
+    first = int(env("ADMOB_FIRST_YEAR") or "2012")
+    for year in range(first, TODAY.year + 1):
+        start = dt.date(year, 1, 1)
+        end = min(dt.date(year, 12, 31), TODAY)
+        body = {"reportSpec": {
+            "dateRange": {"startDate": ymd(start), "endDate": ymd(end)},
+            "dimensions": ["APP"],
+            "metrics": ["ESTIMATED_EARNINGS", "IMPRESSIONS"],
+            "localizationSettings": {"currencyCode": "USD"}}}
+        r = S.post(url, headers=auth, json=body, timeout=120)
+        r.raise_for_status()
+        for part in r.json():
+            row = part.get("row")
+            if not row:
+                continue
+            app = row["dimensionValues"]["APP"]
+            mv = row["metricValues"]
+            e = acc.setdefault(app["value"], {"id": app["value"],
+                                              "app": app.get("displayLabel", app["value"]),
+                                              "earnings": 0.0, "impressions": 0, "since": start.isoformat()})
+            e["earnings"] += int(mv.get("ESTIMATED_EARNINGS", {}).get("microsValue", 0)) / 1e6
+            e["impressions"] += int(mv.get("IMPRESSIONS", {}).get("integerValue", 0))
+    for e in acc.values():
+        e["earnings"] = round(e["earnings"], 2)
+    totals["admob"] = sorted(acc.values(), key=lambda e: -e["earnings"])
 
 
 # ---------------------------------------------------------------- output
@@ -282,12 +315,13 @@ def main():
             print(f"error {name}: {short(e)}")
             errors[name] = friendly(name, e)
     data = {"generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-            "currency": "USD", "errors": errors, "notes": notes, "rows": rows}
+            "currency": "USD", "errors": errors, "notes": notes, "rows": rows, "totals": totals}
     # The log is public for a public repo: print counts only, never the figures.
     by_src = {}
     for r in rows:
         by_src[r["src"]] = by_src.get(r["src"], 0) + 1
     print(f"rows per source: {by_src}")
+    print(f"all-time apps: { {k: len(v) for k, v in totals.items()} }")
     for n in notes:
         print(f"note: {n}")
     os.makedirs("site", exist_ok=True)
