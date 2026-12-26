@@ -190,17 +190,28 @@ def play():
         "com.emsakeya.app": "إمساكية رمضان 2027-1448",
     }
     names.update(json.loads(env("PLAY_APP_NAMES") or "{}"))
+    headers_logged = []
     for blob in client.list_blobs(bucket_name, prefix="stats/installs/"):
         n = blob.name
         if not n.endswith("_overview.csv") or not any(f"_{m}_" in n for m in months):
             continue
-        text = blob.download_as_bytes().decode("utf-16")
-        for rec in csv.DictReader(io.StringIO(text)):
-            d, pkg = rec.get("Date", ""), rec.get("Package Name", "")
+        text = blob.download_as_bytes().decode("utf-16").lstrip("\ufeff")
+        # File names look like stats/installs/installs_<package>_<YYYYMM>_overview.csv
+        base = n.rsplit("/", 1)[-1]
+        file_pkg = base[len("installs_"):].rsplit("_", 2)[0] if base.startswith("installs_") else ""
+        reader = csv.DictReader(io.StringIO(text))
+        if reader.fieldnames and not headers_logged:
+            print(f"play csv columns: {[h.strip() for h in reader.fieldnames]}")
+            headers_logged.append(1)
+        for raw in reader:
+            rec = {(k or "").strip().lower(): (v or "") for k, v in raw.items()}
+            d = rec.get("date", "")
+            pkg = rec.get("package name", "").strip() or file_pkg
             if d < START.isoformat():
                 continue
             def num(*cols):
                 for c in cols:
+                    c = c.lower()
                     if rec.get(c, "").strip():
                         return int(float(rec[c]))
                 return None
@@ -330,6 +341,7 @@ def main():
     for r in rows:
         by_src[r["src"]] = by_src.get(r["src"], 0) + 1
     print(f"rows per source: {by_src}")
+    print(f"play apps: {len({r['id'] for r in rows if r['src'] == 'play'})}, unnamed: {sum(1 for r in rows if r['src'] == 'play' and not r['id'])}")
     print(f"all-time apps: { {k: len(v) for k, v in totals.items()} }")
     for n in notes:
         print(f"note: {n}")
