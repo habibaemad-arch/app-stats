@@ -31,6 +31,7 @@ S.headers["User-Agent"] = "app-stats-job"
 rows = []      # {"d": "YYYY-MM-DD", "src": "apple|play|admob", "app": name, "id": id, ...metrics}
 errors = {}
 notes = []
+play_files = []
 totals = {}   # {"admob": [{"id","app","earnings","impressions","since"}]} all-time
 
 
@@ -195,6 +196,8 @@ def play():
         n = blob.name
         if not n.endswith("_overview.csv") or not any(f"_{m}_" in n for m in months):
             continue
+        if f"_{TODAY.strftime('%Y%m')}_" in n:
+            play_files.append(n.rsplit("/", 1)[-1])
         text = blob.download_as_bytes().decode("utf-16").lstrip("\ufeff")
         # File names look like stats/installs/installs_<package>_<YYYYMM>_overview.csv
         base = n.rsplit("/", 1)[-1]
@@ -341,7 +344,8 @@ def main():
     for r in rows:
         by_src[r["src"]] = by_src.get(r["src"], 0) + 1
     print(f"rows per source: {by_src}")
-    print(f"play apps: {len({r['id'] for r in rows if r['src'] == 'play'})}, unnamed: {sum(1 for r in rows if r['src'] == 'play' and not r['id'])}")
+    print(f"play apps: {sorted({r['id'] for r in rows if r['src'] == 'play'})}")
+    print(f"play report files this month: {sorted(play_files)}")
     print(f"all-time apps: { {k: len(v) for k, v in totals.items()} }")
     for n in notes:
         print(f"note: {n}")
