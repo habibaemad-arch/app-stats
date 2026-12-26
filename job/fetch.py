@@ -180,7 +180,16 @@ def play():
         creds, project = google.auth.default(scopes=["https://www.googleapis.com/auth/devstorage.read_only"])
         client = storage.Client(project=project or "app-stats-518116", credentials=creds)
     months = {START.strftime("%Y%m"), TODAY.strftime("%Y%m")}
-    names = json.loads(env("PLAY_APP_NAMES") or "{}")
+    names = {
+        "com.tafseer.ahlam": "تفسير الأحلام",
+        "com.hijri.calendar.android": "التقويم الهجري",
+        "com.ramadan.library": "مكتبة رمضان",
+        "tajweed.hafs": "علم التجويد",
+        "tajweed.warsh": "علم التجويد (ورش)",
+        "com.manasek.omrah": "صفة العمرة",
+        "com.emsakeya.app": "إمساكية رمضان 2027-1448",
+    }
+    names.update(json.loads(env("PLAY_APP_NAMES") or "{}"))
     for blob in client.list_blobs(bucket_name, prefix="stats/installs/"):
         n = blob.name
         if not n.endswith("_overview.csv") or not any(f"_{m}_" in n for m in months):
